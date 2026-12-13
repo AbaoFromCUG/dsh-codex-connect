@@ -1,7 +1,7 @@
 /** Explicit, nonpersistent conversation speed; a selected hint is not served-tier proof. */
 import { useEffect, useId, useRef, useState } from 'react'
 import { Menu } from '@deepseek-ai/dsh-client-ui-primitives'
-import { OPENAI_CODEX_SPEED_MODE_PATH, readConversationSpeed } from '../speed-mode-contract.ts'
+import { OPENAI_CODEX_SPEED_MODE_ROUTE, readConversationSpeed } from '../speed-mode-contract.ts'
 import type { ConversationSpeedState, OpenAICodexSpeedMode } from '../speed-mode-contract.ts'
 import type { OpenAICodexSettingsKey } from './locales.ts'
 import { requestJson } from './request-json.ts'
@@ -46,7 +46,7 @@ export function OpenAICodexSpeedControl({ sessionId, model, t, available = true,
     const abort = new AbortController()
     controller.current = abort
     setStatus('loading')
-    void requestJson(`${OPENAI_CODEX_SPEED_MODE_PATH}?sessionId=${encodeURIComponent(sessionId)}&model=${encodeURIComponent(model)}`, {
+    void requestJson(`${OPENAI_CODEX_SPEED_MODE_ROUTE}?sessionId=${encodeURIComponent(sessionId)}&model=${encodeURIComponent(model)}`, {
       method: 'GET', credentials: 'same-origin', headers: { accept: 'application/json' }, signal: abort.signal,
     }).then(({ response, value }) => {
       if (abort.signal.aborted) return
@@ -64,7 +64,7 @@ export function OpenAICodexSpeedControl({ sessionId, model, t, available = true,
   const select = (mode: OpenAICodexSpeedMode): void => {
     if (selectionPending || status !== 'ready' || selection === undefined || controller.current !== undefined) return
     const abort = new AbortController(); controller.current = abort; setStatus('loading')
-    void requestJson(OPENAI_CODEX_SPEED_MODE_PATH, {
+    void requestJson(OPENAI_CODEX_SPEED_MODE_ROUTE, {
       method: 'POST', credentials: 'same-origin', headers: { accept: 'application/json', 'content-type': 'application/json' },
       body: JSON.stringify({ sessionId, model, generation: selection.generation, revision: selection.revision, mode }), signal: abort.signal,
     }).then(({ response, value }) => {

@@ -16,13 +16,13 @@ import {
   decodeOpenAICodexModelCatalog,
   isValidOpenAICodexContextBudget,
   openAICodexContextLimitSource,
-  OPENAI_CODEX_MODEL_CATALOG_PATH,
+  OPENAI_CODEX_MODEL_CATALOG_ROUTE,
 } from '../model-contract.ts'
 import type { OpenAICodexModelCatalogEntry } from '../model-contract.ts'
 import type { OpenAICodexSettingsKey } from './locales.ts'
 import {
-  OPENAI_CODEX_PROXY_DETECT_PATH,
-  OPENAI_CODEX_PROXY_TEST_PATH,
+  OPENAI_CODEX_PROXY_DETECT_ROUTE,
+  OPENAI_CODEX_PROXY_TEST_ROUTE,
 } from '../proxy-paths.ts'
 import type { OpenAICodexProxyProbeResult } from '../provider-proxy.ts'
 import { requestJson } from './request-json.ts'
@@ -241,7 +241,7 @@ export function OpenAICodexConfiguration({ scope, t, activeModule, panelIdPrefix
     const controller = new AbortController()
     setModelCatalog(undefined)
     setModelCatalogError(false)
-    void requestJson(OPENAI_CODEX_MODEL_CATALOG_PATH, {
+    void requestJson(OPENAI_CODEX_MODEL_CATALOG_ROUTE, {
       method: 'GET',
       credentials: 'same-origin',
       headers: { accept: 'application/json' },
@@ -342,7 +342,7 @@ export function OpenAICodexConfiguration({ scope, t, activeModule, panelIdPrefix
     const request = ++proxyDetectionRequest.current
     setProxyDetection({ status: 'detecting' })
     try {
-      const { response, value: payload } = await requestJson(OPENAI_CODEX_PROXY_DETECT_PATH, {
+      const { response, value: payload } = await requestJson(OPENAI_CODEX_PROXY_DETECT_ROUTE, {
         method: 'POST',
         credentials: 'same-origin',
         headers: { accept: 'application/json' },
@@ -387,7 +387,7 @@ export function OpenAICodexConfiguration({ scope, t, activeModule, panelIdPrefix
     const request = ++manualProbeRequest.current
     setManualProbeBusy(true)
     try {
-      const path = `${OPENAI_CODEX_PROXY_TEST_PATH}?proxyUrl=${encodeURIComponent(normalized)}`
+      const path = `${OPENAI_CODEX_PROXY_TEST_ROUTE}?proxyUrl=${encodeURIComponent(normalized)}`
       const { response, value: payload } = await requestJson(path, {
         method: 'POST',
         credentials: 'same-origin',
@@ -420,7 +420,7 @@ export function OpenAICodexConfiguration({ scope, t, activeModule, panelIdPrefix
     const request = ++currentProxyCheckRequest.current
     setCurrentProxyCheck({ status: 'checking' })
     try {
-      const path = `${OPENAI_CODEX_PROXY_TEST_PATH}?proxyUrl=${encodeURIComponent(normalized)}`
+      const path = `${OPENAI_CODEX_PROXY_TEST_ROUTE}?proxyUrl=${encodeURIComponent(normalized)}`
       const { response, value: payload } = await requestJson(path, {
         method: 'POST',
         credentials: 'same-origin',

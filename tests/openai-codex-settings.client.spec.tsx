@@ -12,17 +12,17 @@ import type { OpenAICodexSettingsKey } from '../src/client/locales.ts'
 import { DEFAULT_OPENAI_CODEX_SETTINGS } from '../src/settings-contract.ts'
 import type { OpenAICodexSettingsConfig } from '../src/settings-contract.ts'
 import {
-  OPENAI_CODEX_AUTH_ACCOUNTS_PATH,
-  OPENAI_CODEX_AUTH_LOGIN_PATH,
-  OPENAI_CODEX_AUTH_LOGOUT_PATH,
-  OPENAI_CODEX_AUTH_STATUS_PATH,
+  OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE,
+  OPENAI_CODEX_AUTH_LOGIN_ROUTE,
+  OPENAI_CODEX_AUTH_LOGOUT_ROUTE,
+  OPENAI_CODEX_AUTH_STATUS_ROUTE,
 } from '../src/auth-paths.ts'
-import { OPENAI_CODEX_MODEL_CATALOG_PATH } from '../src/model-contract.ts'
-import { OPENAI_CODEX_RUNTIME_PATH } from '../src/update-paths.ts'
+import { OPENAI_CODEX_MODEL_CATALOG_ROUTE } from '../src/model-contract.ts'
+import { OPENAI_CODEX_RUNTIME_ROUTE } from '../src/update-paths.ts'
 import { modelCatalogFixture } from './model-catalog-fixture.ts'
 import {
-  OPENAI_CODEX_PROXY_DETECT_PATH,
-  OPENAI_CODEX_PROXY_TEST_PATH,
+  OPENAI_CODEX_PROXY_DETECT_ROUTE,
+  OPENAI_CODEX_PROXY_TEST_ROUTE,
 } from '../src/proxy-paths.ts'
 
 function t(key: OpenAICodexSettingsKey, params: Record<string, unknown> = {}): string {
@@ -142,7 +142,7 @@ afterEach(() => {
 
 describe('OpenAI Codex Plugin configuration card', () => {
   it('ignores retired Reserve in capability counts and does not count an unsaved draft', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_PATH
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_ROUTE
       ? json(modelCatalogFixture([{ id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna' }])) : json({ status: 'signed-out' })))
     const { scope } = settingsScopeFixture(true, { ...DEFAULT_OPENAI_CODEX_SETTINGS, enableReserveFallback: true })
     render(<OpenAICodexSettings t={t} configScope={scope} embedded />)
@@ -157,7 +157,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
 
   it('shows a dedicated remote-origin trust state without auth mutations and copies only the suggested command', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
-      expect([OPENAI_CODEX_AUTH_STATUS_PATH, OPENAI_CODEX_RUNTIME_PATH]).toContain(requestPath(input))
+      expect([OPENAI_CODEX_AUTH_STATUS_ROUTE, OPENAI_CODEX_RUNTIME_ROUTE]).toContain(requestPath(input))
       return json({ error: 'remote-web-origin-not-trusted' }, 403)
     })
     const writeText = vi.fn(async (_value: string): Promise<void> => undefined)
@@ -175,16 +175,16 @@ describe('OpenAI Codex Plugin configuration card', () => {
     await waitFor(() => { expect(writeText).toHaveBeenCalledWith(command) })
     expect(popup).not.toHaveBeenCalled()
     const paths = fetchMock.mock.calls.map(([input]) => requestPath(input))
-    expect(paths.filter(path => path !== OPENAI_CODEX_RUNTIME_PATH)).toEqual([OPENAI_CODEX_AUTH_STATUS_PATH])
-    expect(paths.filter(path => path === OPENAI_CODEX_RUNTIME_PATH)).toHaveLength(1)
+    expect(paths.filter(path => path !== OPENAI_CODEX_RUNTIME_ROUTE)).toEqual([OPENAI_CODEX_AUTH_STATUS_ROUTE])
+    expect(paths.filter(path => path === OPENAI_CODEX_RUNTIME_ROUTE)).toHaveLength(1)
   })
 
   it('offers a user-clicked browser link when the popup is blocked', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_RUNTIME_PATH) return json({}, 404)
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) return json({ status: 'signed-out' })
-      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_PATH)
+      if (path === OPENAI_CODEX_RUNTIME_ROUTE) return json({}, 404)
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) return json({ status: 'signed-out' })
+      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_ROUTE)
       return json({ url: 'https://auth.openai.com/authorize' })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -203,16 +203,16 @@ describe('OpenAI Codex Plugin configuration card', () => {
     expect(link.rel).toContain('noopener')
     expect(link.rel).toContain('noreferrer')
     const paths = fetchMock.mock.calls.map(([input]) => requestPath(input))
-    expect(paths.filter(path => path !== OPENAI_CODEX_RUNTIME_PATH)).toEqual([OPENAI_CODEX_AUTH_STATUS_PATH, OPENAI_CODEX_AUTH_LOGIN_PATH])
-    expect(paths.filter(path => path === OPENAI_CODEX_RUNTIME_PATH)).toHaveLength(1)
+    expect(paths.filter(path => path !== OPENAI_CODEX_RUNTIME_ROUTE)).toEqual([OPENAI_CODEX_AUTH_STATUS_ROUTE, OPENAI_CODEX_AUTH_LOGIN_ROUTE])
+    expect(paths.filter(path => path === OPENAI_CODEX_RUNTIME_ROUTE)).toHaveLength(1)
   })
 
   it('closes the popup and surfaces a failed login request', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_RUNTIME_PATH) return json({}, 404)
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) return json({ status: 'signed-out' })
-      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_PATH)
+      if (path === OPENAI_CODEX_RUNTIME_ROUTE) return json({}, 404)
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) return json({ status: 'signed-out' })
+      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_ROUTE)
       return json({ error: 'OAuth is unavailable' }, 503)
     })
     const { popup, close } = popupFixture()
@@ -230,11 +230,11 @@ describe('OpenAI Codex Plugin configuration card', () => {
     const reauthMessage = 'OpenAI Codex authorization must be renewed'
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_RUNTIME_PATH) return json({}, 404)
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) {
+      if (path === OPENAI_CODEX_RUNTIME_ROUTE) return json({}, 404)
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) {
         return json({ status: 'reauth-required', message: reauthMessage })
       }
-      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_PATH)
+      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_ROUTE)
       return json({ url: 'https://auth.openai.com/authorize' })
     })
     const { popup, replace } = popupFixture()
@@ -252,15 +252,15 @@ describe('OpenAI Codex Plugin configuration card', () => {
     await waitFor(() => { expect(replace).toHaveBeenCalledWith('https://auth.openai.com/authorize') })
 
     const paths = fetchMock.mock.calls.map(([input]) => requestPath(input))
-    expect(paths).toContain(OPENAI_CODEX_AUTH_LOGIN_PATH)
-    expect(paths).not.toContain(OPENAI_CODEX_AUTH_LOGOUT_PATH)
+    expect(paths).toContain(OPENAI_CODEX_AUTH_LOGIN_ROUTE)
+    expect(paths).not.toContain(OPENAI_CODEX_AUTH_LOGOUT_ROUTE)
     expect(popup.opener).toBeNull()
   })
 
   it('renders signed-in quota semantics and signs out', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) {
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) {
         return json({
           status: 'signed-in',
           usage: {
@@ -279,7 +279,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
           },
         })
       }
-      expect(path).toBe(OPENAI_CODEX_AUTH_LOGOUT_PATH)
+      expect(path).toBe(OPENAI_CODEX_AUTH_LOGOUT_ROUTE)
       return json({ ok: true })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -299,7 +299,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
   it('renders each quota window reset in the browser locale and names missing resets unavailable', async () => {
     const resetAt = 1_735_689_600
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
-      expect(requestPath(input)).toBe(OPENAI_CODEX_AUTH_STATUS_PATH)
+      expect(requestPath(input)).toBe(OPENAI_CODEX_AUTH_STATUS_ROUTE)
       return json({
         status: 'signed-in',
         usage: {
@@ -325,7 +325,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
     let resolveLogin: ((value: Response) => void) | undefined
     const fetchMock = vi.fn((input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) return Promise.resolve(json({ status: 'signed-out' }))
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) return Promise.resolve(json({ status: 'signed-out' }))
       return new Promise(resolve => { resolveLogin = resolve })
     })
     const { popup, replace } = popupFixture()
@@ -360,10 +360,10 @@ describe('OpenAI Codex Plugin configuration card', () => {
   it('surfaces logout failure and keeps account actions accessible', async () => {
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) {
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) {
         return json({ status: 'signed-in', usage: { rateLimits: [] } })
       }
-      expect(path).toBe(OPENAI_CODEX_AUTH_LOGOUT_PATH)
+      expect(path).toBe(OPENAI_CODEX_AUTH_LOGOUT_ROUTE)
       return json({ error: 'Could not sign out' }, 500)
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -604,7 +604,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
   })
 
   it('stages, discards, and saves optional capability settings in the same card', async () => {
-    const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_PATH
+    const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_ROUTE
       ? json(modelCatalogFixture([{ id: 'gpt-5.6-luna', name: 'GPT-5.6 Luna' }, { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
       : json({ status: 'signed-out' }))
     const { scope, mutate } = settingsScopeFixture()
@@ -704,7 +704,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
       { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' },
       { id: 'gpt-5.6-terra', name: 'GPT-5.6 Terra' },
     ]
-    const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_PATH
+    const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_ROUTE
       ? json(modelCatalogFixture(availableModels))
       : json({ status: 'signed-out' }))
     const { scope, mutate } = settingsScopeFixture()
@@ -726,16 +726,16 @@ describe('OpenAI Codex Plugin configuration card', () => {
 
     expect(await screen.findByText(en.settingsSaved)).toBeTruthy()
     expect(mutate).toHaveBeenCalledWith(expect.arrayContaining([{ op: 'set', path: ['models'], value: ['gpt-5.6-luna', 'gpt-5.6-terra'] }]), expect.any(Number))
-    expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_PATH)).toBe(true)
+    expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_ROUTE)).toBe(true)
   })
 
   it('keeps direct mode until explicit proxy confirmation and save', async () => {
     const candidate = 'http://127.0.0.1:7897'
     const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) return json({ status: 'signed-out' })
-      expect(path).toBe(OPENAI_CODEX_PROXY_DETECT_PATH)
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) return json({ status: 'signed-out' })
+      expect(path).toBe(OPENAI_CODEX_PROXY_DETECT_ROUTE)
       expect(init?.method).toBe('POST')
       return json({
         candidates: [{ proxyUrl: candidate, reachable: true, classification: 'reachable', status: 401 }],
@@ -760,7 +760,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
     expect(await screen.findByText(en.settingsSaved)).toBeTruthy()
     expect(mutate).toHaveBeenCalledWith(expect.arrayContaining([{ op: 'set', path: ['proxyUrl'], value: candidate }]), expect.any(Number))
     expect(mutate).toHaveBeenCalledWith(expect.arrayContaining([{ op: 'set', path: ['enableProxy'], value: true }]), expect.any(Number))
-    expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === OPENAI_CODEX_PROXY_TEST_PATH)).toBe(false)
+    expect(fetchMock.mock.calls.some(([input]) => requestPath(input) === OPENAI_CODEX_PROXY_TEST_ROUTE)).toBe(false)
 
     fireEvent.click(screen.getByRole('button', { name: en.disableProxy }))
     fireEvent.click(screen.getByRole('button', { name: en.save }))
@@ -773,9 +773,9 @@ describe('OpenAI Codex Plugin configuration card', () => {
     const tested: string[] = []
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) return json({ status: 'signed-out' })
-      expect(path.startsWith(`${OPENAI_CODEX_PROXY_TEST_PATH}?`)).toBe(true)
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) return json({ status: 'signed-out' })
+      expect(path.startsWith(`${OPENAI_CODEX_PROXY_TEST_ROUTE}?`)).toBe(true)
       const requestUrl = new URL(
         typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
         'http://localhost',
@@ -822,8 +822,8 @@ describe('OpenAI Codex Plugin configuration card', () => {
     const second = 'http://127.0.0.1:8111'
     const fetchMock = vi.fn(async (input: string | URL | Request): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) return json({ status: 'signed-out' })
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) return json({ status: 'signed-out' })
       const requestUrl = new URL(
         typeof input === 'string' ? input : input instanceof URL ? input.href : input.url,
         'http://localhost',
@@ -867,9 +867,9 @@ describe('OpenAI Codex Plugin configuration card', () => {
     let resolveProbe: ((response: Response) => void) | undefined
     const fetchMock = vi.fn((input: string | URL | Request, init?: RequestInit): Promise<Response> => {
       const path = requestPath(input)
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return Promise.resolve(json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }])))
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) return Promise.resolve(json({ status: 'signed-out' }))
-      expect(path.startsWith(`${OPENAI_CODEX_PROXY_TEST_PATH}?`)).toBe(true)
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return Promise.resolve(json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }])))
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) return Promise.resolve(json({ status: 'signed-out' }))
+      expect(path.startsWith(`${OPENAI_CODEX_PROXY_TEST_ROUTE}?`)).toBe(true)
       probeSignal = init?.signal
       return new Promise(resolve => { resolveProbe = resolve })
     })
@@ -903,7 +903,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
       proxyUrl: current,
     })
     mutate.mockRejectedValueOnce(new Error('write failed'))
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_PATH
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_ROUTE
       ? json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
       : json({ status: 'signed-out' })))
 
@@ -920,7 +920,7 @@ describe('OpenAI Codex Plugin configuration card', () => {
   })
 
   it('keeps an unsaved draft and its actions available across the account module', async () => {
-    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_PATH
+    vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request): Promise<Response> => requestPath(input) === OPENAI_CODEX_MODEL_CATALOG_ROUTE
       ? json(modelCatalogFixture([{ id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol' }]))
       : json({ status: 'signed-out' })))
     const { scope, mutate } = settingsScopeFixture()
@@ -959,8 +959,8 @@ describe('local manual proxy input drafts', () => {
     const accepted = 'http://127.0.0.1:8111'
     const next = 'http://127.0.0.1:8112'
     const fetchMock = vi.fn(async (path: string) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return json([])
-      expect(path).toBe(`${OPENAI_CODEX_PROXY_TEST_PATH}?proxyUrl=${encodeURIComponent(accepted)}`)
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return json([])
+      expect(path).toBe(`${OPENAI_CODEX_PROXY_TEST_ROUTE}?proxyUrl=${encodeURIComponent(accepted)}`)
       return json({ proxyUrl: accepted, reachable: true, classification: 'reachable' })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -995,7 +995,7 @@ describe('local manual proxy input drafts', () => {
     let signal: AbortSignal | null | undefined
     let complete!: (response: Response) => void
     vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return Promise.resolve(json([]))
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return Promise.resolve(json([]))
       signal = init.signal
       return new Promise<Response>(done => { complete = done })
     }))
@@ -1024,8 +1024,8 @@ describe('local manual proxy input drafts', () => {
     const accepted = 'http://127.0.0.1:8110'
     const candidate = 'http://127.0.0.1:8111'
     vi.stubGlobal('fetch', vi.fn(async (path: string) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return json([])
-      expect(path).toBe(`${OPENAI_CODEX_PROXY_TEST_PATH}?proxyUrl=${encodeURIComponent(candidate)}`)
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return json([])
+      expect(path).toBe(`${OPENAI_CODEX_PROXY_TEST_ROUTE}?proxyUrl=${encodeURIComponent(candidate)}`)
       return json({ proxyUrl: candidate, reachable: true, classification: 'reachable' })
     }))
     const { scope, mutate } = settingsScopeFixture(true, { ...DEFAULT_OPENAI_CODEX_SETTINGS, enableProxy: true, proxyUrl: accepted })
@@ -1066,7 +1066,7 @@ describe('local manual proxy input drafts', () => {
     expect(address).toHaveProperty('value', candidate)
     expect(screen.getByRole('button', { name: en.save })).toHaveProperty('disabled', true)
     expect(mutate).not.toHaveBeenCalled()
-    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(OPENAI_CODEX_MODEL_CATALOG_PATH, expect.anything())
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(OPENAI_CODEX_MODEL_CATALOG_ROUTE, expect.anything())
   })
 
   it('preserves a manual candidate when an unrelated setting is successfully saved', async () => {
@@ -1113,7 +1113,7 @@ describe('local manual proxy input drafts', () => {
     let signal: AbortSignal | null | undefined
     let complete!: (response: Response) => void
     vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return Promise.resolve(json([]))
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return Promise.resolve(json([]))
       signal = init.signal
       return new Promise<Response>(done => { complete = done })
     }))
@@ -1142,7 +1142,7 @@ describe('local manual proxy input drafts', () => {
     let signal: AbortSignal | null | undefined
     let complete!: (response: Response) => void
     vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return Promise.resolve(json([]))
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return Promise.resolve(json([]))
       signal = init.signal
       return new Promise<Response>(done => { complete = done })
     }))
@@ -1169,7 +1169,7 @@ describe('local manual proxy input drafts', () => {
     let signal: AbortSignal | null | undefined
     let complete!: (response: Response) => void
     vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return Promise.resolve(json([]))
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return Promise.resolve(json([]))
       signal = init.signal
       return new Promise<Response>(done => { complete = done })
     }))
@@ -1197,7 +1197,7 @@ describe('local manual proxy input drafts', () => {
     const candidate = 'http://127.0.0.1:8111'
     let reachable = false
     const fetchMock = vi.fn(async (path: string) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return json([])
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return json([])
       expect(new URL(path, 'http://localhost').searchParams.get('proxyUrl')).toBe(candidate)
       return json({ proxyUrl: candidate, reachable, classification: reachable ? 'reachable' : 'connect-failure' })
     })
@@ -1234,7 +1234,7 @@ describe('bounded configuration recovery', () => {
     const signals: AbortSignal[] = []
     const complete: ((response: Response) => void)[] = []
     vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return Promise.resolve(json([]))
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return Promise.resolve(json([]))
       signals.push(init.signal!)
       return new Promise<Response>(done => { complete.push(done) })
     }))
@@ -1284,7 +1284,7 @@ describe('bounded configuration recovery', () => {
     let signal: AbortSignal | null | undefined
     const url = 'http://127.0.0.1:8110'
     vi.stubGlobal('fetch', vi.fn((path: string, init: RequestInit) => {
-      if (path === OPENAI_CODEX_MODEL_CATALOG_PATH) return Promise.resolve(json([]))
+      if (path === OPENAI_CODEX_MODEL_CATALOG_ROUTE) return Promise.resolve(json([]))
       signal = init.signal
       const result = { proxyUrl: url, reachable: true, classification: 'reachable' }
       return retry ? Promise.resolve(json(kind === 'detect' ? { candidates: [result], results: [result] } : result))

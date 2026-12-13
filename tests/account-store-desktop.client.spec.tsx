@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { OpenAICodexAccountStore } from '../src/client/account-store.ts'
 import { isOfficialDesktopShell } from '../src/client/browser-launch.ts'
 import { BROWSER_REQUEST_TIMEOUT_MS } from '../src/client/request-json.ts'
-import { OPENAI_CODEX_AUTH_LOGIN_PATH, OPENAI_CODEX_AUTH_STATUS_PATH } from '../src/auth-paths.ts'
+import { OPENAI_CODEX_AUTH_LOGIN_ROUTE, OPENAI_CODEX_AUTH_STATUS_ROUTE } from '../src/auth-paths.ts'
 
 const CHALLENGE_URL = 'https://auth.openai.com/authorize?state=synthetic-desktop'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
@@ -40,7 +40,7 @@ describe('official Desktop OAuth browser launch', () => {
     const open = desktopWindow()
     let finish!: (response: Response) => void
     const fetchMock = vi.fn((path: string, init?: RequestInit) => {
-      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_PATH)
+      expect(path).toBe(OPENAI_CODEX_AUTH_LOGIN_ROUTE)
       expect(init).toMatchObject({ method: 'POST', credentials: 'same-origin' })
       return new Promise<Response>(resolve => { finish = resolve })
     })
@@ -138,8 +138,8 @@ describe('official Desktop OAuth browser launch', () => {
     const open = desktopWindow()
     let finish!: (response: Response) => void
     const fetchMock = vi.fn((path: string) => {
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) return new Promise<Response>(resolve => { finish = resolve })
-      expect(path).toBe(OPENAI_CODEX_AUTH_STATUS_PATH)
+      if (path === OPENAI_CODEX_AUTH_LOGIN_ROUTE) return new Promise<Response>(resolve => { finish = resolve })
+      expect(path).toBe(OPENAI_CODEX_AUTH_STATUS_ROUTE)
       return Promise.resolve(json({ status: 'signed-out', accounts: [] }))
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -152,7 +152,7 @@ describe('official Desktop OAuth browser launch', () => {
     expect(open).not.toHaveBeenCalled()
     expect(account.getSnapshot()).toMatchObject({ status: { status: 'signed-out' }, busy: false, operation: { kind: 'idle' } })
     expect(fetchMock.mock.calls.map(([path]) => path)).toEqual([
-      OPENAI_CODEX_AUTH_STATUS_PATH, OPENAI_CODEX_AUTH_LOGIN_PATH, OPENAI_CODEX_AUTH_STATUS_PATH,
+      OPENAI_CODEX_AUTH_STATUS_ROUTE, OPENAI_CODEX_AUTH_LOGIN_ROUTE, OPENAI_CODEX_AUTH_STATUS_ROUTE,
     ])
     unsubscribe()
   })
@@ -163,7 +163,7 @@ describe('official Desktop OAuth browser launch', () => {
     let finish!: (response: Response) => void
     let signal: AbortSignal | null | undefined
     const fetchMock = vi.fn((path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) {
+      if (path === OPENAI_CODEX_AUTH_LOGIN_ROUTE) {
         signal = init?.signal
         return new Promise<Response>(resolve => { finish = resolve })
       }
@@ -182,7 +182,7 @@ describe('official Desktop OAuth browser launch', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(open).not.toHaveBeenCalled()
     expect(account.getSnapshot().loginUrl).toBeUndefined()
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_LOGIN_PATH)).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_LOGIN_ROUTE)).toHaveLength(1)
     unsubscribe()
   })
 })

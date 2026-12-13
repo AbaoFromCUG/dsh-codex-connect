@@ -23,7 +23,10 @@ it.each(['switch', 'login-commit'])('keeps cancel quota and labels together afte
     context.provide('connection', { requestRejection: () => undefined } as never)
     registerOpenAICodexAuthRoutes(context, store)
     vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-      const route = routes.find(candidate => candidate.path === String(path))
+      // The browser half addresses routes document-relatively; the Host
+      // registers the absolute pathname of the same route.
+      const target = String(path).replace(/^\/+/u, '')
+      const route = routes.find(candidate => candidate.path.replace(/^\/+/u, '') === target)
       if (route === undefined) {
         const account = new Headers(init?.headers).get('chatgpt-account-id')
         return Response.json({ rate_limit: { primary_window: { used_percent: account === 'a' ? 17 : 73, limit_window_seconds: 18_000 } } })

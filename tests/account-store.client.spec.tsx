@@ -5,8 +5,8 @@ import { OpenAICodexAccountStore } from '../src/client/account-store.ts'
 import { OpenAICodexModelsCard } from '../src/client/OpenAICodexModelsCard.tsx'
 import { OpenAICodexSettings } from '../src/client/OpenAICodexSettings.tsx'
 import { en, zh } from '../src/client/locales.ts'
-import { OPENAI_CODEX_RUNTIME_PATH } from '../src/update-paths.ts'
-import { OPENAI_CODEX_AUTH_ACCOUNTS_PATH, OPENAI_CODEX_AUTH_CANCEL_PATH, OPENAI_CODEX_AUTH_LOGIN_PATH, OPENAI_CODEX_AUTH_LOGOUT_PATH, OPENAI_CODEX_AUTH_STATUS_PATH } from '../src/auth-paths.ts'
+import { OPENAI_CODEX_RUNTIME_ROUTE } from '../src/update-paths.ts'
+import { OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE, OPENAI_CODEX_AUTH_CANCEL_ROUTE, OPENAI_CODEX_AUTH_LOGIN_ROUTE, OPENAI_CODEX_AUTH_LOGOUT_ROUTE, OPENAI_CODEX_AUTH_STATUS_ROUTE } from '../src/auth-paths.ts'
 
 const t = (key: keyof typeof en, params: Record<string, unknown> = {}) => Object.entries(params).reduce(
   (value, [name, replacement]) => value.replace(`{${name}}`, String(replacement)),
@@ -45,10 +45,10 @@ describe('shared Models and Plugin account state', () => {
   it('reads quota and labels together after a concurrent account mutation', async () => {
     const accounts = [{ ...SECOND_ACCOUNT, active: true }]
     vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH && init?.method === 'POST') {
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE && init?.method === 'POST') {
         return rawJson({ status: 'signed-in', usage: { rateLimits: [] }, quotaError: 'quota-a' })
       }
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH) return rawJson({ accounts })
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE) return rawJson({ accounts })
       return rawJson({ status: 'signed-in', usage: { rateLimits: [] }, quotaError: 'quota-b', accounts })
     })
     const account = new OpenAICodexAccountStore()
@@ -119,7 +119,7 @@ describe('shared Models and Plugin account state', () => {
     let pending = true
     const fetchMock = vi.fn(async (path: string) => {
       if (path.endsWith('/cancel')) { pending = false; return json({ status: 'signed-out' }) }
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) return json({ url: 'https://auth.openai.com/authorize' })
+      if (path === OPENAI_CODEX_AUTH_LOGIN_ROUTE) return json({ url: 'https://auth.openai.com/authorize' })
       return json({ status: pending ? 'signing-in' : 'signed-out' })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -131,13 +131,13 @@ describe('shared Models and Plugin account state', () => {
     expect(await screen.findByRole('link', { name: en.openLoginInBrowser })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Cancel sign-in' }))
     expect(await screen.findByRole('button', { name: en.login })).toBeTruthy()
-    expect(fetchMock.mock.calls.some(([path]) => path === OPENAI_CODEX_AUTH_LOGOUT_PATH)).toBe(false)
+    expect(fetchMock.mock.calls.some(([path]) => path === OPENAI_CODEX_AUTH_LOGOUT_ROUTE)).toBe(false)
     account.dispose()
   })
 
   it('refreshes server state when another browser cancels a pending login request', async () => {
     let finishLogin!: (value: Response) => void
-    const fetchMock = vi.fn((path: string) => path === OPENAI_CODEX_AUTH_LOGIN_PATH
+    const fetchMock = vi.fn((path: string) => path === OPENAI_CODEX_AUTH_LOGIN_ROUTE
       ? new Promise<Response>(resolve => { finishLogin = resolve })
       : Promise.resolve(json({ status: 'signed-out' })))
     vi.stubGlobal('fetch', fetchMock)
@@ -156,7 +156,7 @@ describe('shared Models and Plugin account state', () => {
   })
 
   it('keeps unrelated login failures visible instead of replacing them with server state', async () => {
-    const fetchMock = vi.fn((path: string) => Promise.resolve(path === OPENAI_CODEX_AUTH_LOGIN_PATH
+    const fetchMock = vi.fn((path: string) => Promise.resolve(path === OPENAI_CODEX_AUTH_LOGIN_ROUTE
       ? new Response(JSON.stringify({ error: 'OAuth is unavailable' }), { status: 503 })
       : json({ status: 'signed-out' })))
     vi.stubGlobal('fetch', fetchMock)
@@ -180,8 +180,8 @@ describe('shared Models and Plugin account state', () => {
     let loginRequests = 0
     let statusRequests = 0
     const fetchMock = vi.fn((path: string) => {
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH) return Promise.resolve(json({ accounts: [] }))
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) {
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE) return Promise.resolve(json({ accounts: [] }))
+      if (path === OPENAI_CODEX_AUTH_LOGIN_ROUTE) {
         loginRequests += 1
         return new Promise<Response>(resolve => {
           if (loginRequests === 1) resolveFirstLogin = resolve
@@ -219,9 +219,9 @@ describe('shared Models and Plugin account state', () => {
 
   it('shares one status read, synchronizes logout, and keeps advanced options off Models', async () => {
     const fetchMock = vi.fn(async (path: string) => {
-      if (path === OPENAI_CODEX_RUNTIME_PATH) return Response.json({}, { status: 404 })
-      if (path === OPENAI_CODEX_AUTH_LOGOUT_PATH) return json({ ok: true })
-      expect(path).toBe(OPENAI_CODEX_AUTH_STATUS_PATH)
+      if (path === OPENAI_CODEX_RUNTIME_ROUTE) return Response.json({}, { status: 404 })
+      if (path === OPENAI_CODEX_AUTH_LOGOUT_ROUTE) return json({ ok: true })
+      expect(path).toBe(OPENAI_CODEX_AUTH_STATUS_ROUTE)
       return json({ status: 'signed-in', usage: { rateLimits: [] } })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -231,8 +231,8 @@ describe('shared Models and Plugin account state', () => {
       <div data-testid="plugins"><OpenAICodexSettings t={t} account={account} embedded /></div>
     </>)
     await waitFor(() => { expect(screen.getAllByText(en.signedIn)).toHaveLength(2) })
-    expect(fetchMock.mock.calls.filter(([path]) => path !== OPENAI_CODEX_RUNTIME_PATH).map(([path]) => path)).toEqual([OPENAI_CODEX_AUTH_STATUS_PATH])
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_RUNTIME_PATH)).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([path]) => path !== OPENAI_CODEX_RUNTIME_ROUTE).map(([path]) => path)).toEqual([OPENAI_CODEX_AUTH_STATUS_ROUTE])
+    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_RUNTIME_ROUTE)).toHaveLength(1)
     const models = within(screen.getByTestId('models'))
     fireEvent.click(models.getByRole('button', { name: en.viewQuota }))
     expect(models.queryByText(en.accountHeading)).toBeNull()
@@ -244,8 +244,8 @@ describe('shared Models and Plugin account state', () => {
     fireEvent.click(models.getByRole('button', { name: en.manageAccounts }))
     fireEvent.click(models.getByRole('button', { name: en.signOutAll }))
     await waitFor(() => { expect(screen.getAllByText(en.signedOut)).toHaveLength(2) })
-    expect(fetchMock.mock.calls.filter(([path]) => path !== OPENAI_CODEX_RUNTIME_PATH).map(([path]) => path)).toEqual([OPENAI_CODEX_AUTH_STATUS_PATH, OPENAI_CODEX_AUTH_LOGOUT_PATH])
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_RUNTIME_PATH)).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([path]) => path !== OPENAI_CODEX_RUNTIME_ROUTE).map(([path]) => path)).toEqual([OPENAI_CODEX_AUTH_STATUS_ROUTE, OPENAI_CODEX_AUTH_LOGOUT_ROUTE])
+    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_RUNTIME_ROUTE)).toHaveLength(1)
     view.unmount()
     account.dispose()
   })
@@ -253,9 +253,9 @@ describe('shared Models and Plugin account state', () => {
   it('keeps a single pending login across page switches, including blocked-popup fallback', async () => {
     let resolveLogin!: (value: Response) => void
     const fetchMock = vi.fn((path: string) => {
-      if (path === OPENAI_CODEX_RUNTIME_PATH) return Promise.resolve(Response.json({}, { status: 404 }))
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) return new Promise<Response>(resolve => { resolveLogin = resolve })
-      expect(path).toBe(OPENAI_CODEX_AUTH_STATUS_PATH)
+      if (path === OPENAI_CODEX_RUNTIME_ROUTE) return Promise.resolve(Response.json({}, { status: 404 }))
+      if (path === OPENAI_CODEX_AUTH_LOGIN_ROUTE) return new Promise<Response>(resolve => { resolveLogin = resolve })
+      expect(path).toBe(OPENAI_CODEX_AUTH_STATUS_ROUTE)
       return Promise.resolve(json({ status: 'signed-out' }))
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -266,8 +266,8 @@ describe('shared Models and Plugin account state', () => {
     view.rerender(<OpenAICodexSettings t={t} account={account} embedded />)
     expect((screen.getByRole('button', { name: en.working }) as HTMLButtonElement).disabled).toBe(true)
     await act(async () => { await account.signIn() })
-    expect(fetchMock.mock.calls.filter(([path]) => path !== OPENAI_CODEX_RUNTIME_PATH).map(([path]) => path)).toEqual([OPENAI_CODEX_AUTH_STATUS_PATH, OPENAI_CODEX_AUTH_LOGIN_PATH])
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_RUNTIME_PATH)).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([path]) => path !== OPENAI_CODEX_RUNTIME_ROUTE).map(([path]) => path)).toEqual([OPENAI_CODEX_AUTH_STATUS_ROUTE, OPENAI_CODEX_AUTH_LOGIN_ROUTE])
+    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_RUNTIME_ROUTE)).toHaveLength(1)
     await act(async () => { resolveLogin(json({ url: 'https://auth.openai.com/authorize' })) })
     expect(await screen.findByRole('link', { name: en.openLoginInBrowser })).toBeTruthy()
     view.unmount()
@@ -278,7 +278,7 @@ describe('shared Models and Plugin account state', () => {
     let resolveStatus!: (value: Response) => void
     let signal: AbortSignal | undefined
     vi.stubGlobal('fetch', vi.fn((path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_LOGOUT_PATH) return Promise.resolve(json({ ok: true }))
+      if (path === OPENAI_CODEX_AUTH_LOGOUT_ROUTE) return Promise.resolve(json({ ok: true }))
       signal = init?.signal as AbortSignal
       return new Promise<Response>(resolve => { resolveStatus = resolve })
     }))
@@ -337,22 +337,22 @@ describe('shared Models and Plugin account state', () => {
   it('switches accounts and requires an explicit replacement when removing the active account', async () => {
     let accounts = [ACTIVE_ACCOUNT, SECOND_ACCOUNT]
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) {
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) {
         return rawJson({ status: 'signed-in', usage: { rateLimits: [] }, accounts })
       }
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH && init?.method === 'POST') {
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE && init?.method === 'POST') {
         const body = JSON.parse(String(init.body)) as { accountKey: string }
         accounts = accounts.map(account => ({ ...account, active: account.accountKey === body.accountKey }))
         return rawJson({ status: 'signed-in', usage: { rateLimits: [] } })
       }
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH && init?.method === 'DELETE') {
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE && init?.method === 'DELETE') {
         const body = JSON.parse(String(init.body)) as { accountKey: string; replacementAccountKey?: string }
         expect(body).toEqual({ accountKey: SECOND_ACCOUNT_KEY, replacementAccountKey: ACCOUNT_KEY })
         accounts = accounts.filter(account => account.accountKey !== body.accountKey)
           .map(account => ({ ...account, active: account.accountKey === body.replacementAccountKey }))
         return rawJson({ status: 'signed-in', usage: { rateLimits: [] } })
       }
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH) return rawJson({ accounts })
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE) return rawJson({ accounts })
       throw new Error(`unexpected request ${path}`)
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -377,7 +377,7 @@ describe('shared Models and Plugin account state', () => {
       { ...SECOND_ACCOUNT, active: true },
     ]
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) {
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) {
         statusReads += 1
         if (statusReads === 2) return new Response(JSON.stringify({ error: 'temporary failure' }), { status: 503 })
         return rawJson({
@@ -386,10 +386,10 @@ describe('shared Models and Plugin account state', () => {
           accounts: statusReads === 1 ? [ACTIVE_ACCOUNT, SECOND_ACCOUNT] : switched,
         })
       }
-      if (path === OPENAI_CODEX_AUTH_CANCEL_PATH || (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH && init?.method === 'POST')) {
+      if (path === OPENAI_CODEX_AUTH_CANCEL_ROUTE || (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE && init?.method === 'POST')) {
         return rawJson({ status: 'signed-in', usage: { rateLimits: [] } })
       }
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH) {
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE) {
         return new Response(JSON.stringify({ error: 'temporary failure' }), { status: 503 })
       }
       throw new Error(`unexpected request ${path}`)
@@ -416,10 +416,10 @@ describe('shared Models and Plugin account state', () => {
   it('keeps the current account visible while another account authorization is pending', async () => {
     let resolveLogin!: (value: Response) => void
     vi.stubGlobal('fetch', vi.fn((path: string) => {
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) {
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) {
         return Promise.resolve(rawJson({ status: 'signed-in', usage: { rateLimits: [] }, accounts: [ACTIVE_ACCOUNT] }))
       }
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) return new Promise<Response>(resolve => { resolveLogin = resolve })
+      if (path === OPENAI_CODEX_AUTH_LOGIN_ROUTE) return new Promise<Response>(resolve => { resolveLogin = resolve })
       throw new Error(`unexpected request ${path}`)
     }))
     vi.spyOn(window, 'open').mockReturnValue(null)
@@ -438,16 +438,16 @@ describe('shared Models and Plugin account state', () => {
   it('explains the replacement before removing the active account', async () => {
     let accounts = [ACTIVE_ACCOUNT, SECOND_ACCOUNT]
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_STATUS_PATH) {
+      if (path === OPENAI_CODEX_AUTH_STATUS_ROUTE) {
         return rawJson({ status: 'signed-in', usage: { rateLimits: [] }, accounts })
       }
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH && init?.method === 'DELETE') {
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE && init?.method === 'DELETE') {
         const body = JSON.parse(String(init.body)) as { accountKey: string; replacementAccountKey?: string }
         expect(body).toEqual({ accountKey: ACCOUNT_KEY, replacementAccountKey: SECOND_ACCOUNT_KEY })
         accounts = [{ ...SECOND_ACCOUNT, active: true }]
         return rawJson({ status: 'signed-in', usage: { rateLimits: [] } })
       }
-      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_PATH) return rawJson({ accounts })
+      if (path === OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE) return rawJson({ accounts })
       throw new Error(`unexpected request ${path}`)
     })
     vi.stubGlobal('fetch', fetchMock)

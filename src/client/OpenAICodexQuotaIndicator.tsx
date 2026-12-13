@@ -4,7 +4,7 @@ import { useEffect, useId, useSyncExternalStore, useState } from 'react'
 import type { SnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { ModelDirectoryState } from '@deepseek-ai/dsh-client-ui-model-selection/client'
 import type { OpenAICodexUsage, OpenAICodexRateLimitWindow } from '../usage.ts'
-import { OPENAI_CODEX_AUTH_STATUS_PATH } from '../auth-paths.ts'
+import { OPENAI_CODEX_AUTH_STATUS_ROUTE } from '../auth-paths.ts'
 import { formatOpenAICodexResetAt } from './OpenAICodexSettings.tsx'
 import type { OpenAICodexSettingsKey } from './locales.ts'
 import { requestJson } from './request-json.ts'
@@ -153,7 +153,7 @@ export function OpenAICodexQuotaIndicator({ directory, t }: OpenAICodexQuotaIndi
       if (inFlight || disposed || document.hidden) return
       inFlight = true
       try {
-        const { response, value } = await requestJson(OPENAI_CODEX_AUTH_STATUS_PATH, {
+        const { response, value } = await requestJson(OPENAI_CODEX_AUTH_STATUS_ROUTE, {
           method: 'GET',
           credentials: 'same-origin',
           headers: { accept: 'application/json' },

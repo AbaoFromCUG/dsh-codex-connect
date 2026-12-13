@@ -416,10 +416,32 @@ function loopbackHost(rawHost: string): boolean {
   }
 }
 
+/** Whether a peer address is this host; only such a proxy may assert the client scheme. */
+function loopbackPeer(rawAddress: string | undefined): boolean {
+  return rawAddress === '127.0.0.1' || rawAddress === '::1' || rawAddress === '::ffff:127.0.0.1'
+}
+
+/**
+ * Client-facing scheme of one request.
+ *
+ * A TLS-terminating reverse proxy on this host forwards plain HTTP and reports
+ * the browser-facing scheme in `x-forwarded-proto`; trusting it keeps the
+ * effective origin equal to the browser origin. Any other peer is ignored, so a
+ * direct remote client cannot spoof `https` to satisfy an https allowlist entry.
+ */
+function requestScheme(req: IncomingMessage): 'http' | 'https' {
+  const encrypted = (req.socket as IncomingMessage['socket'] & { encrypted?: boolean }).encrypted === true
+  if (encrypted) return 'https'
+  const raw = req.headers['x-forwarded-proto']
+  const value = Array.isArray(raw) ? raw[0] : raw
+  if (typeof value !== 'string' || !loopbackPeer(req.socket.remoteAddress)) return 'http'
+  const first = value.split(',')[0]?.trim().toLowerCase()
+  return first === 'https' ? 'https' : 'http'
+}
+
 function exactOrigin(req: IncomingMessage, rawHost: string, rawOrigin: string): boolean {
   try {
-    const encrypted = (req.socket as IncomingMessage['socket'] & { encrypted?: boolean }).encrypted === true
-    const effective = normalizeTrustedOrigin(`${encrypted ? 'https' : 'http'}://${rawHost}`)
+    const effective = normalizeTrustedOrigin(`${requestScheme(req)}://${rawHost}`)
     return normalizeTrustedOrigin(rawOrigin) === effective
   } catch {
     return false
@@ -428,8 +450,7 @@ function exactOrigin(req: IncomingMessage, rawHost: string, rawOrigin: string): 
 
 function effectiveOrigin(req: IncomingMessage, rawHost: string): string | undefined {
   try {
-    const encrypted = (req.socket as IncomingMessage['socket'] & { encrypted?: boolean }).encrypted === true
-    return normalizeTrustedOrigin(`${encrypted ? 'https' : 'http'}://${rawHost}`)
+    return normalizeTrustedOrigin(`${requestScheme(req)}://${rawHost}`)
   } catch {
     return undefined
   }
@@ -454,8 +475,7 @@ export async function trustedRequestDecision(
   req: IncomingMessage,
   trustedOrigins: OpenAICodexTrustedOriginsStore = new OpenAICodexTrustedOriginsStore(),
 ): Promise<TrustedRequestDecision> {
-  const remote = req.socket.remoteAddress
-  const localPeer = remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1'
+  const localPeer = loopbackPeer(req.socket.remoteAddress)
   const fetchSite: unknown = req.headers['sec-fetch-site']
   const crossSite = typeof fetchSite === 'string'
     ? fetchSite.trim().toLowerCase() === 'cross-site'

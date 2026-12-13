@@ -3,12 +3,12 @@ import type { OpenAICodexUsage } from '../usage.ts'
 import { BrowserRequestTimeoutError, requestJson } from './request-json.ts'
 import { isOfficialDesktopShell } from './browser-launch.ts'
 import {
-  OPENAI_CODEX_AUTH_ACCOUNTS_PATH,
-  OPENAI_CODEX_AUTH_CANCEL_PATH,
-  OPENAI_CODEX_AUTH_CALLBACK_PATH,
-  OPENAI_CODEX_AUTH_LOGIN_PATH,
-  OPENAI_CODEX_AUTH_LOGOUT_PATH,
-  OPENAI_CODEX_AUTH_STATUS_PATH,
+  OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE,
+  OPENAI_CODEX_AUTH_CANCEL_ROUTE,
+  OPENAI_CODEX_AUTH_CALLBACK_ROUTE,
+  OPENAI_CODEX_AUTH_LOGIN_ROUTE,
+  OPENAI_CODEX_AUTH_LOGOUT_ROUTE,
+  OPENAI_CODEX_AUTH_STATUS_ROUTE,
 } from '../auth-paths.ts'
 
 export interface AccountSummary {
@@ -253,7 +253,7 @@ export class OpenAICodexAccountStore {
   }
 
   private async readServerState(signal?: AbortSignal): Promise<{ status: AccountStatus; accounts: readonly AccountSummary[] }> {
-    const response = await this.request(OPENAI_CODEX_AUTH_STATUS_PATH, 'GET', signal)
+    const response = await this.request(OPENAI_CODEX_AUTH_STATUS_ROUTE, 'GET', signal)
     return { status: parseStatus(response), accounts: parseAccounts(response) }
   }
 
@@ -310,7 +310,7 @@ export class OpenAICodexAccountStore {
       ? this.snapshot.status : { status: 'signing-in' } as const
     this.publish({ status: retained, busy: true, accounts: this.snapshot.accounts, operation: { kind: 'starting-authorization' }, authorizationRevision: (this.snapshot.authorizationRevision ?? 0) + 1 })
     try {
-      const challenge = parseChallenge(await this.request(OPENAI_CODEX_AUTH_LOGIN_PATH, 'POST'))
+      const challenge = parseChallenge(await this.request(OPENAI_CODEX_AUTH_LOGIN_ROUTE, 'POST'))
       if (this.disposed) { popup?.close(); return }
       if (desktop) {
         // Electron opens HTTPS externally and returns null, not a retained Window.
@@ -344,7 +344,7 @@ export class OpenAICodexAccountStore {
     this.publish({ ...retained, busy: true, authorizationRevision: (this.snapshot.authorizationRevision ?? 0) + 1 })
     let feedback: NonNullable<AccountSnapshot['callbackFeedback']> = 'callbackFailed'
     try {
-      const pending = requestJson(OPENAI_CODEX_AUTH_CALLBACK_PATH, {
+      const pending = requestJson(OPENAI_CODEX_AUTH_CALLBACK_ROUTE, {
         method: 'POST', credentials: 'same-origin', signal: this.lifetime.signal,
         headers: { accept: 'application/json', 'content-type': 'application/json' },
         body: JSON.stringify({ callbackUrl }),
@@ -370,7 +370,7 @@ export class OpenAICodexAccountStore {
     this.stopPolling()
     this.publish({ ...this.snapshot, busy: true, operation: { kind: 'cancelling-authorization' }, authorizationRevision: (this.snapshot.authorizationRevision ?? 0) + 1 })
     try {
-      await this.request(OPENAI_CODEX_AUTH_CANCEL_PATH, 'POST')
+      await this.request(OPENAI_CODEX_AUTH_CANCEL_ROUTE, 'POST')
       const { status, accounts } = await this.readServerState()
       this.publish({ status, busy: false, accounts, operation: { kind: 'idle' } })
     } catch (error: unknown) {
@@ -389,7 +389,7 @@ export class OpenAICodexAccountStore {
     this.stopPolling()
     this.publish({ ...this.snapshot, busy: true, operation: { kind: 'signing-out' } })
     try {
-      await this.request(OPENAI_CODEX_AUTH_LOGOUT_PATH, 'POST')
+      await this.request(OPENAI_CODEX_AUTH_LOGOUT_ROUTE, 'POST')
       this.publish({ status: { status: 'signed-out' }, busy: false, accounts: [], operation: { kind: 'idle' } })
     } catch (error: unknown) {
       this.publish({
@@ -426,7 +426,7 @@ export class OpenAICodexAccountStore {
     this.stopPolling()
     this.publish({ ...this.snapshot, busy: true, operation: { kind, accountKey } })
     try {
-      await this.request(OPENAI_CODEX_AUTH_ACCOUNTS_PATH, method, undefined, body)
+      await this.request(OPENAI_CODEX_AUTH_ACCOUNTS_ROUTE, method, undefined, body)
       const { status, accounts } = await this.readServerState()
       this.publish({ status, accounts, busy: false, operation: { kind: 'idle' } })
     } catch (error: unknown) {

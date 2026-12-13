@@ -1,5 +1,7 @@
 /** Node-free contract for explicit conversation speed selection. */
 export const OPENAI_CODEX_SPEED_MODE_PATH = '/plugins/dsh-openai-codex/speed-mode'
+/** Browser reference to the same route, resolved against the served document. */
+export const OPENAI_CODEX_SPEED_MODE_ROUTE = OPENAI_CODEX_SPEED_MODE_PATH.slice(1)
 export type OpenAICodexSpeedMode = 'standard' | 'fast' | 'ultrafast'
 export interface ConversationSpeedState {
   readonly generation: string

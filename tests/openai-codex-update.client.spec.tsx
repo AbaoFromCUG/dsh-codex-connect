@@ -10,7 +10,7 @@ import {
   OPENAI_CODEX_REPOSITORY_URL,
   OpenAICodexUpdateStore,
 } from '../src/client/update-store.ts'
-import { OPENAI_CODEX_UPDATE_PATH } from '../src/update-paths.ts'
+import { OPENAI_CODEX_UPDATE_ROUTE } from '../src/update-paths.ts'
 
 function t(key: keyof typeof en, params: Record<string, unknown> = {}): string {
   return Object.entries(params).reduce(
@@ -44,7 +44,7 @@ afterEach(() => {
 describe('Codex Connect global update reminder', () => {
   it('shows release notes and copies the Agent prompt, then remembers dismissal', async () => {
     const fetchMock = vi.fn(async (input: string): Promise<Response> => {
-      expect(input).toBe(OPENAI_CODEX_UPDATE_PATH)
+      expect(input).toBe(OPENAI_CODEX_UPDATE_ROUTE)
       return json({
         status: 'update-available',
         currentVersion: '0.1.0-alpha.4.14',
@@ -135,7 +135,7 @@ describe('Codex Connect global update reminder', () => {
 
   it('shows the plugin version once without displaying the host version', async () => {
     const fetchMock = vi.fn(async (input: string): Promise<Response> => {
-      expect(input).toBe(OPENAI_CODEX_UPDATE_PATH)
+      expect(input).toBe(OPENAI_CODEX_UPDATE_ROUTE)
       return json({
         status: 'up-to-date',
         currentVersion: '0.1.0-alpha.4.14',
@@ -184,7 +184,7 @@ describe('Codex Connect global update reminder', () => {
       },
     }))
     const fetchMock = vi.fn(async (input: string): Promise<Response> => {
-      expect(input).toBe(OPENAI_CODEX_UPDATE_PATH)
+      expect(input).toBe(OPENAI_CODEX_UPDATE_ROUTE)
       return json({
         status: 'up-to-date',
         currentVersion: '0.1.0-alpha.4.16',
@@ -240,7 +240,7 @@ describe('Codex Connect global update reminder', () => {
 describe('Codex Connect plugin update reminder', () => {
   it('checks only plugin update metadata and ignores legacy host fields', async () => {
     const fetchMock = vi.fn(async (input: string): Promise<Response> => {
-      expect(input).toBe(OPENAI_CODEX_UPDATE_PATH)
+      expect(input).toBe(OPENAI_CODEX_UPDATE_ROUTE)
       return json({
         status: 'up-to-date',
         currentVersion: '0.1.0-alpha.4.14',

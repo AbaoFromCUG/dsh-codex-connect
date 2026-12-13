@@ -1,7 +1,7 @@
 /** Published entry: no activation UI while paused; existing tasks retain safety exits. */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
-import { ADAPTIVE_TASK_PATH, decodeTaskState } from '../adaptive-task-contract.ts'
+import { ADAPTIVE_TASK_ROUTE, decodeTaskState } from '../adaptive-task-contract.ts'
 import type { AdaptiveTaskState } from '../adaptive-task-contract.ts'
 
 type Props = { sessionId: string; language?: string }
@@ -55,7 +55,7 @@ function TaskRecoveryControl({ sessionId, language = 'en' }: Props) {
       // Initial route/readiness gaps get bounded GET retries; mutations are never replayed.
       for (let attempt = 0; attempt < (action === undefined ? 3 : 1); attempt++) {
         const response = await fetch(action === undefined
-          ? `${ADAPTIVE_TASK_PATH}?sessionId=${encodeURIComponent(sessionId)}` : ADAPTIVE_TASK_PATH, {
+          ? `${ADAPTIVE_TASK_ROUTE}?sessionId=${encodeURIComponent(sessionId)}` : ADAPTIVE_TASK_ROUTE, {
           method: action === undefined ? 'GET' : 'POST', credentials: 'same-origin', signal: operation.signal,
           headers: { accept: 'application/json', ...(action === undefined ? {} : { 'content-type': 'application/json' }) },
           ...(action === undefined ? {} : { body: JSON.stringify({ sessionId, action, revision, operationId: crypto.randomUUID() }) }),

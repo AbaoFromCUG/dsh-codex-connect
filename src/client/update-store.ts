@@ -2,7 +2,7 @@
 
 import { parseOpenAICodexUpdateResult } from '../update.ts'
 import type { OpenAICodexUpdateHighlight, OpenAICodexUpdateResult } from '../update.ts'
-import { OPENAI_CODEX_UPDATE_PATH } from '../update-paths.ts'
+import { OPENAI_CODEX_UPDATE_ROUTE } from '../update-paths.ts'
 import { requestJson } from './request-json.ts'
 
 export const OPENAI_CODEX_REPOSITORY_URL = 'https://github.com/franksong2702/dsh-codex-connect'
@@ -146,7 +146,7 @@ export class OpenAICodexUpdateStore {
           return
         }
       }
-      const { response, value } = await requestJson(OPENAI_CODEX_UPDATE_PATH, {
+      const { response, value } = await requestJson(OPENAI_CODEX_UPDATE_ROUTE, {
         method: 'GET',
         headers: { accept: 'application/json' },
         credentials: 'same-origin',

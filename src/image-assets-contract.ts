@@ -4,6 +4,8 @@ import type { CodexImageMediaType } from './image-format.ts'
 
 /** Same-origin endpoint serving one session-owned original generated image. */
 export const OPENAI_CODEX_ORIGINAL_IMAGE_PATH = '/plugins/dsh-codex-connect/images/original'
+/** Browser reference to the same route, resolved against the served document. */
+export const OPENAI_CODEX_ORIGINAL_IMAGE_ROUTE = OPENAI_CODEX_ORIGINAL_IMAGE_PATH.slice(1)
 
 /** Opaque identifier format for one plugin-owned original image. */
 export const OPENAI_CODEX_IMAGE_ASSET_ID_PATTERN = /^img_[0-9a-f]{32}$/u
@@ -47,5 +49,5 @@ export function decodeOpenAICodexOriginalImageRef(value: unknown): OpenAICodexOr
 /** Build a same-origin URL without allowing either opaque id to become a path segment. */
 export function openAICodexOriginalImageUrl(sessionId: string, assetId: string): string {
   const query = new URLSearchParams({ sessionId, assetId })
-  return `${OPENAI_CODEX_ORIGINAL_IMAGE_PATH}?${query.toString()}`
+  return `${OPENAI_CODEX_ORIGINAL_IMAGE_ROUTE}?${query.toString()}`
 }

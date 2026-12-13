@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { comparePluginVersions, readRuntimeIdentity, runtimeIdentityReceipt } from '../src/client/runtime-identity-client.ts'
-import { OPENAI_CODEX_RUNTIME_PATH } from '../src/update-paths.ts'
+import { OPENAI_CODEX_RUNTIME_ROUTE } from '../src/update-paths.ts'
 import { CODEX_CONNECT_VERSION } from '../src/version.ts'
 import { inconsistentRuntimeReports, runtimeReport } from './runtime-identity-fixtures.ts'
 
@@ -42,7 +42,7 @@ describe('fresh runtime identity evidence', () => {
     expect(snapshot).toMatchObject({ status: 'available', clientVersion, pluginVersionState: 'match' })
     expect(snapshot.observedAt).toEqual(expect.any(Number))
     expect(fetch).toHaveBeenCalledOnce()
-    expect(fetch.mock.calls[0]).toEqual([OPENAI_CODEX_RUNTIME_PATH, expect.objectContaining({
+    expect(fetch.mock.calls[0]).toEqual([OPENAI_CODEX_RUNTIME_ROUTE, expect.objectContaining({
       method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: expect.any(AbortSignal),
     })])
     expect(getItem).not.toHaveBeenCalled()

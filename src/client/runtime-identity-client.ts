@@ -1,7 +1,7 @@
 /** Fresh, memory-only runtime evidence. Registry update caches are not runtime proof. */
 import { parseOpenAICodexRuntimeReport } from '../runtime-identity.ts'
 import type { OpenAICodexRuntimeReport } from '../runtime-identity.ts'
-import { OPENAI_CODEX_RUNTIME_PATH } from '../update-paths.ts'
+import { OPENAI_CODEX_RUNTIME_ROUTE } from '../update-paths.ts'
 import { requestJson } from './request-json.ts'
 
 export type PluginVersionComparison = 'match' | 'mismatch' | 'unknown'
@@ -28,7 +28,7 @@ export function comparePluginVersions(clientVersion: string, report: OpenAICodex
 export async function readRuntimeIdentity(clientVersion: string, signal: AbortSignal): Promise<RuntimeIdentitySnapshot> {
   const unavailable: RuntimeIdentitySnapshot = { status: 'unavailable', clientVersion, pluginVersionState: 'unknown' }
   try {
-    const { response, value } = await requestJson(OPENAI_CODEX_RUNTIME_PATH, {
+    const { response, value } = await requestJson(OPENAI_CODEX_RUNTIME_ROUTE, {
       method: 'GET', credentials: 'same-origin', cache: 'no-store', signal,
     })
     if (!response.ok || signal.aborted) return unavailable

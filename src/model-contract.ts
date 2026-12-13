@@ -2,6 +2,8 @@
 
 /** Same-origin endpoint exposing the complete Codex model catalog. */
 export const OPENAI_CODEX_MODEL_CATALOG_PATH = '/plugins/dsh-codex-connect/models'
+/** Browser reference to the same route, resolved against the served document. */
+export const OPENAI_CODEX_MODEL_CATALOG_ROUTE = OPENAI_CODEX_MODEL_CATALOG_PATH.slice(1)
 
 /** Versioned official-client override policy, not a measured endpoint capacity. */
 export const OPENAI_CODEX_CONTEXT_LIMIT_SOURCE = 'https://github.com/openai/codex/blob/39598ed17885970828acd42a6370131ed0190a98/codex-rs/models-manager/models.json'
