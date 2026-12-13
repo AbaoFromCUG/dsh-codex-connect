@@ -7,7 +7,7 @@ import { OpenAICodexModelsCard } from '../src/client/OpenAICodexModelsCard.tsx'
 import { OpenAICodexSettings } from '../src/client/OpenAICodexSettings.tsx'
 import { en, zh } from '../src/client/locales.ts'
 import { OPENAI_CODEX_AUTH_CALLBACK_PATH, OPENAI_CODEX_AUTH_CANCEL_PATH, OPENAI_CODEX_AUTH_LOGIN_PATH, OPENAI_CODEX_AUTH_STATUS_PATH } from '../src/auth-paths.ts'
-import { BROWSER_REQUEST_TIMEOUT_MS } from '../src/client/request-json.ts'
+import { BROWSER_REQUEST_TIMEOUT_MS, documentRelativeUrl as route } from '../src/client/request-json.ts'
 
 // Synthetic, non-functional callback material only.
 const CALLBACK = 'http://localhost:1455/auth/callback?code=synthetic-example&state=synthetic-state'
@@ -29,7 +29,7 @@ describe('manual callback store', () => {
     let finished = false
     let resolveCallback!: (response: Response) => void
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_CALLBACK_PATH) return new Promise<Response>(resolve => { resolveCallback = resolve })
+      if (path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH)) return new Promise<Response>(resolve => { resolveCallback = resolve })
       return Response.json(finished ? signedIn : { status: 'signing-in', accounts: [] })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -40,15 +40,15 @@ describe('manual callback store', () => {
     await account.submitCallback(CALLBACK)
     expect(account.getSnapshot().busy).toBe(true)
     expect(JSON.stringify(account.getSnapshot())).not.toContain('synthetic')
-    const requests = fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH)
+    const requests = fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH))
     expect(requests).toHaveLength(1)
     expect(requests[0]?.[1]).toMatchObject({ method: 'POST', credentials: 'same-origin', headers: { accept: 'application/json', 'content-type': 'application/json' }, body: JSON.stringify({ callbackUrl: CALLBACK }) })
     resolveCallback(Response.json({ ok: true }))
     await request
     expect(account.getSnapshot()).toMatchObject({ busy: false, operation: { kind: 'waiting-authorization' }, callbackFeedback: 'callbackAccepted' })
-    const reads = fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_STATUS_PATH).length
+    const reads = fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_STATUS_PATH)).length
     await vi.advanceTimersByTimeAsync(1000)
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_STATUS_PATH)).toHaveLength(reads + 1)
+    expect(fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_STATUS_PATH))).toHaveLength(reads + 1)
     expect(account.getSnapshot().callbackFeedback).toBe('callbackAccepted')
     finished = true
     await vi.advanceTimersByTimeAsync(1000)
@@ -62,8 +62,8 @@ describe('manual callback store', () => {
     let pending = false
     let reject = true
     const fetchMock = vi.fn(async (path: string) => {
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) { pending = true; return Response.json({ url: LOGIN }) }
-      if (path === OPENAI_CODEX_AUTH_CALLBACK_PATH) return reject ? Response.json({ error: CALLBACK }, { status }) : Response.json({ ok: true })
+      if (path === route(OPENAI_CODEX_AUTH_LOGIN_PATH)) { pending = true; return Response.json({ url: LOGIN }) }
+      if (path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH)) return reject ? Response.json({ error: CALLBACK }, { status }) : Response.json({ ok: true })
       return Response.json(pending ? { status: 'signing-in', accounts: [ACTIVE] } : signedIn)
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -80,12 +80,12 @@ describe('manual callback store', () => {
     reject = false
     await account.submitCallback(CALLBACK)
     expect(account.getSnapshot().callbackFeedback).toBe('callbackAccepted')
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH)).toHaveLength(2)
+    expect(fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH))).toHaveLength(2)
   })
 
   it.each(['network', 'malformed'] as const)('uses fixed feedback for %s failure without reflecting secrets', async failure => {
     vi.stubGlobal('fetch', async (path: string) => {
-      if (path !== OPENAI_CODEX_AUTH_CALLBACK_PATH) return Response.json({ status: 'signing-in', accounts: [] })
+      if (path !== route(OPENAI_CODEX_AUTH_CALLBACK_PATH)) return Response.json({ status: 'signing-in', accounts: [] })
       if (failure === 'network') throw new Error(CALLBACK)
       return Response.json({ ok: false, error: CALLBACK })
     })
@@ -102,7 +102,7 @@ describe('manual callback store', () => {
     let complete = false
     let signal: AbortSignal | null | undefined
     const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
-      if (path === OPENAI_CODEX_AUTH_CALLBACK_PATH) { signal = init?.signal; return new Promise<Response>(() => {}) }
+      if (path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH)) { signal = init?.signal; return new Promise<Response>(() => {}) }
       return Response.json(complete ? signedIn : { status: 'signing-in', accounts: [] })
     })
     vi.stubGlobal('fetch', fetchMock)
@@ -117,11 +117,11 @@ describe('manual callback store', () => {
     complete = true
     await vi.advanceTimersByTimeAsync(1000)
     expect(account.getSnapshot().status.status).toBe('signed-in')
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH)).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH))).toHaveLength(1)
   })
 
   it('does not submit outside authorization and settles disposal without retaining material', async () => {
-    const fetchMock = vi.fn(async (path: string) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH ? new Promise<Response>(() => {}) : Response.json({ status: 'signing-in', accounts: [] }))
+    const fetchMock = vi.fn(async (path: string) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH) ? new Promise<Response>(() => {}) : Response.json({ status: 'signing-in', accounts: [] }))
     vi.stubGlobal('fetch', fetchMock)
     const account = store()
     await account.submitCallback(CALLBACK)
@@ -145,7 +145,7 @@ describe.each(['models', 'settings'] as const)('%s manual callback entry', entry
   }
   it('requires opt-in, forwards callback, clears submitted input and renders only safe retry feedback', async () => {
     const writes = vi.spyOn(window.Storage.prototype, 'setItem')
-    const fetchMock = vi.fn(async (path: string) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH ? Response.json({ error: CALLBACK }, { status: 400 }) : Response.json({ status: 'signing-in', accounts: [] }))
+    const fetchMock = vi.fn(async (path: string) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH) ? Response.json({ error: CALLBACK }, { status: 400 }) : Response.json({ status: 'signing-in', accounts: [] }))
     vi.stubGlobal('fetch', fetchMock)
     const account = store()
     mount(account)
@@ -166,15 +166,15 @@ describe.each(['models', 'settings'] as const)('%s manual callback entry', entry
     expect(document.body.textContent).not.toContain('synthetic')
     expect(JSON.stringify(account.getSnapshot())).not.toContain('synthetic')
     expect(writes).not.toHaveBeenCalled()
-    expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH)).toHaveLength(1)
+    expect(fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH))).toHaveLength(1)
   })
 
   it('clears secrets and disclosure on collapse, cancel, reopen, completion and remount/rejoin', async () => {
     vi.spyOn(window, 'open').mockReturnValue(null)
     let pending = true
     vi.stubGlobal('fetch', async (path: string) => {
-      if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) { pending = true; return Response.json({ url: LOGIN }) }
-      if (path === OPENAI_CODEX_AUTH_CANCEL_PATH) { pending = false; return Response.json({ ok: true }) }
+      if (path === route(OPENAI_CODEX_AUTH_LOGIN_PATH)) { pending = true; return Response.json({ url: LOGIN }) }
+      if (path === route(OPENAI_CODEX_AUTH_CANCEL_PATH)) { pending = false; return Response.json({ ok: true }) }
       return Response.json({ status: pending ? 'signing-in' : 'signed-out', accounts: [] })
     })
     const account = store()
@@ -226,7 +226,7 @@ describe.each(['models', 'settings'] as const)('%s manual callback entry', entry
 
 it('clears drafts in both mounted entry points when either submits, sharing one in-flight mutation', async () => {
   let resolveCallback!: (response: Response) => void
-  const fetchMock = vi.fn(async (path: string) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH ? new Promise<Response>(resolve => { resolveCallback = resolve }) : Response.json({ status: 'signing-in', accounts: [] }))
+  const fetchMock = vi.fn(async (path: string) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH) ? new Promise<Response>(resolve => { resolveCallback = resolve }) : Response.json({ status: 'signing-in', accounts: [] }))
   vi.stubGlobal('fetch', fetchMock)
   const account = store()
   render(<><OpenAICodexModelsCard t={t} account={account} /><OpenAICodexSettings t={t} account={account} accountOnly /></>)
@@ -236,7 +236,7 @@ it('clears drafts in both mounted entry points when either submits, sharing one 
   fireEvent.click(screen.getAllByRole('button', { name: en.manualCallbackSubmit })[0]!)
   expect(screen.queryByRole('textbox')).toBeNull()
   await account.submitCallback(CALLBACK)
-  expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_CALLBACK_PATH)).toHaveLength(1)
+  expect(fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_CALLBACK_PATH))).toHaveLength(1)
   await act(async () => { resolveCallback(Response.json({ ok: true })) })
   screen.getAllByRole('button', { name: en.manualCallbackToggle }).forEach(button => fireEvent.click(button))
   screen.getAllByRole('textbox').forEach(input => expect((input as HTMLInputElement).value).toBe(''))

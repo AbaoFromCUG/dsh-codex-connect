@@ -8,6 +8,11 @@ export class BrowserRequestTimeoutError extends Error {
   constructor() { super('Request timed out; server outcome is unconfirmed') }
 }
 
+/** Resolve an app-owned route against the served document instead of the origin root. */
+export function documentRelativeUrl(path: string): string {
+  return path.startsWith('/') && !path.startsWith('//') ? path.slice(1) : path
+}
+
 /** Preserve account JSON decoding and uncertain mutation timeout semantics. */
 export function requestJson(path: string, init: RequestInit): Promise<{ response: Response; value: unknown }> {
   return requestBody(path, init, response => response.json().catch(() => undefined))
@@ -29,7 +34,7 @@ export async function requestBody<T>(path: string, init: RequestInit, read: (res
       controller.signal.addEventListener('abort', rejectAbort, { once: true })
     })
     const reading = (async () => {
-      const response = await fetch(path, { ...init, signal: controller.signal })
+      const response = await fetch(documentRelativeUrl(path), { ...init, signal: controller.signal })
       if (controller.signal.aborted) throw controller.signal.reason
       const value = await read(response)
       if (controller.signal.aborted) throw controller.signal.reason

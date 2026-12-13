@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { OpenAICodexAccountStore } from '../src/client/account-store.ts'
 import { OPENAI_CODEX_AUTH_LOGIN_PATH } from '../src/auth-paths.ts'
+import { documentRelativeUrl as route } from '../src/client/request-json.ts'
 
 let account: OpenAICodexAccountStore | undefined
 afterEach(() => { account?.dispose(); vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
@@ -11,7 +12,7 @@ it('releases a stalled login and reads server state without repeating the mutati
   vi.spyOn(window, 'open').mockReturnValue(null)
   let signal: AbortSignal | undefined | null
   const fetchMock = vi.fn(async (path: string, init?: RequestInit) => {
-    if (path === OPENAI_CODEX_AUTH_LOGIN_PATH) {
+    if (path === route(OPENAI_CODEX_AUTH_LOGIN_PATH)) {
       signal = init?.signal
       return new Promise<Response>(() => {})
     }
@@ -28,7 +29,7 @@ it('releases a stalled login and reads server state without repeating the mutati
   await login
   expect(signal?.aborted).toBe(true)
   expect(account.getSnapshot()).toMatchObject({ busy: false, status: { status: 'signing-in' } })
-  expect(fetchMock.mock.calls.filter(([path]) => path === OPENAI_CODEX_AUTH_LOGIN_PATH)).toHaveLength(1)
+  expect(fetchMock.mock.calls.filter(([path]) => path === route(OPENAI_CODEX_AUTH_LOGIN_PATH))).toHaveLength(1)
 })
 
 it('settles an in-flight mutation on disposal even if the transport ignores abort', async () => {

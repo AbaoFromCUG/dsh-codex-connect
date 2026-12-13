@@ -102,7 +102,7 @@ describe('Codex image Tool view', () => {
     fireEvent.click(screen.getByRole('button', { name: en.downloadOriginal }))
     await waitFor(() => expect(download).toHaveBeenCalledOnce())
     expect(fetchOriginal).toHaveBeenCalledWith(
-      `/plugins/dsh-codex-connect/images/original?sessionId=session-1&assetId=${original.assetId}`,
+      `plugins/dsh-codex-connect/images/original?sessionId=session-1&assetId=${original.assetId}`,
       expect.objectContaining({ credentials: 'same-origin' }),
     )
     expect(revokeObjectURL).toHaveBeenCalledWith('blob:recovered-original')
@@ -230,7 +230,7 @@ describe('Codex image Tool view', () => {
     fireEvent.click(screen.getByRole('button', { name: en.downloadOriginal }))
     await waitFor(() => { expect(fetchOriginal).toHaveBeenCalledOnce() })
     expect(fetchOriginal).toHaveBeenCalledWith(
-      `/plugins/dsh-codex-connect/images/original?sessionId=session-1&assetId=${original.assetId}`,
+      `plugins/dsh-codex-connect/images/original?sessionId=session-1&assetId=${original.assetId}`,
       { method: 'GET', headers: { accept: 'image/png' }, credentials: 'same-origin', signal: expect.any(AbortSignal) },
     )
     await waitFor(() => { expect(click).toHaveBeenCalledOnce() })
@@ -426,7 +426,7 @@ describe('bounded original image recovery', () => {
     if (recovered) {
       await waitFor(() => expect(createObjectURL).toHaveBeenCalledWith(blob))
       expect(fetchMock).toHaveBeenCalledWith(
-        `/plugins/dsh-codex-connect/images/original?sessionId=session-1&assetId=${original.assetId}`,
+        `plugins/dsh-codex-connect/images/original?sessionId=session-1&assetId=${original.assetId}`,
         expect.objectContaining({ method: 'GET', credentials: 'same-origin' }),
       )
       expect(screen.getByRole('img', { name: original.name }).getAttribute('src')).toBe('blob:desktop-preview')

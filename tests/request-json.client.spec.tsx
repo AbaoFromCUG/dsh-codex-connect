@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, expect, it, vi } from 'vitest'
-import { BROWSER_REQUEST_TIMEOUT_MS, BrowserRequestTimeoutError, requestBody, requestJson } from '../src/client/request-json.ts'
+import { BROWSER_REQUEST_TIMEOUT_MS, BrowserRequestTimeoutError, documentRelativeUrl, requestBody, requestJson } from '../src/client/request-json.ts'
 
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
@@ -67,6 +67,18 @@ it('clears the deadline after a complete response', async () => {
   const { value } = await requestJson('/test', {})
   expect(value).toEqual({ ok: true })
   expect(vi.getTimerCount()).toBe(0)
+})
+
+it('resolves app-owned routes against the served document instead of the origin root', async () => {
+  const fetchMock = vi.fn(async () => Response.json({ ok: true }))
+  vi.stubGlobal('fetch', fetchMock)
+  await requestJson('/plugins/dsh-openai-codex/auth/status?account=one', { method: 'GET' })
+  expect(fetchMock).toHaveBeenCalledWith('plugins/dsh-openai-codex/auth/status?account=one', expect.objectContaining({
+    method: 'GET', signal: expect.any(AbortSignal),
+  }))
+  expect(documentRelativeUrl('plugins/dsh-openai-codex/auth/status')).toBe('plugins/dsh-openai-codex/auth/status')
+  expect(documentRelativeUrl('//example.test/route')).toBe('//example.test/route')
+  expect(documentRelativeUrl('https://example.test/route')).toBe('https://example.test/route')
 })
 
 

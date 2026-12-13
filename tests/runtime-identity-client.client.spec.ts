@@ -3,6 +3,7 @@ import { comparePluginVersions, readRuntimeIdentity, runtimeIdentityReceipt } fr
 import { OPENAI_CODEX_RUNTIME_PATH } from '../src/update-paths.ts'
 import { CODEX_CONNECT_VERSION } from '../src/version.ts'
 import { inconsistentRuntimeReports, runtimeReport } from './runtime-identity-fixtures.ts'
+import { documentRelativeUrl as route } from '../src/client/request-json.ts'
 
 const clientVersion = '0.2.0-alpha.4'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
@@ -42,7 +43,7 @@ describe('fresh runtime identity evidence', () => {
     expect(snapshot).toMatchObject({ status: 'available', clientVersion, pluginVersionState: 'match' })
     expect(snapshot.observedAt).toEqual(expect.any(Number))
     expect(fetch).toHaveBeenCalledOnce()
-    expect(fetch.mock.calls[0]).toEqual([OPENAI_CODEX_RUNTIME_PATH, expect.objectContaining({
+    expect(fetch.mock.calls[0]).toEqual([route(OPENAI_CODEX_RUNTIME_PATH), expect.objectContaining({
       method: 'GET', credentials: 'same-origin', cache: 'no-store', signal: expect.any(AbortSignal),
     })])
     expect(getItem).not.toHaveBeenCalled()

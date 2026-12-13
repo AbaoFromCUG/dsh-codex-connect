@@ -223,6 +223,8 @@ dsh plugin --profile web exec dsh-codex-connect untrust-origin http://192.168.1.
 
 Include the scheme and port, never a path, query, or fragment. Do not expose the OAuth route to the public Internet; use an SSH tunnel when the network is not trusted. The Web client displays these commands but never edits the allowlist.
 
+Behind a TLS-terminating reverse proxy the Host only sees the proxy's plain HTTP connection. When that proxy runs on the DSH host and reports the browser-facing scheme in `X-Forwarded-Proto`, the origin check uses it and the browser `https://` origin can be trusted exactly; otherwise the Host assumes `http`. Configure the proxy to forward the header rather than rewriting the browser URL. A plugin published from a path prefix such as `/dsh/` needs no extra configuration: plugin routes follow the document base.
+
 The origin allowlist controls access to DSH; it does not forward OpenAI's localhost callback from your browser device to the DSH host. To finish a pending login without forwarding port 1455:
 
 1. Start **Authorize** (or **Add account**) in the Models or plugin account settings and complete approval in the opened browser tab.

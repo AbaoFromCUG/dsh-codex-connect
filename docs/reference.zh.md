@@ -223,6 +223,8 @@ dsh plugin --profile web exec dsh-codex-connect untrust-origin http://192.168.1.
 
 必须包含协议和端口，不能包含路径、query 或 fragment。不要把 OAuth 路由暴露到公网；网络不可信时请使用 SSH tunnel。Web 客户端只显示这些命令，不会自行修改 allowlist。
 
+在终止 TLS 的反向代理后面，Host 只能看到代理转发来的明文 HTTP。若代理与 DSH 同主机，并通过 `X-Forwarded-Proto` 声明浏览器侧的 scheme，来源校验会采用该值，此时可以精确信任浏览器地址栏里的 `https://` origin；否则 Host 按 `http` 处理。请让代理转发该头，而不是改写浏览器 URL。插件挂在 `/dsh/` 这类子路径下无需额外配置：插件路由按文档 base 解析。
+
 origin allowlist 只控制访问 DSH 的权限，不会把 OpenAI 跳转到浏览器设备的 localhost 回调转发给 DSH 主机。不转发 1455 端口时，可这样完成当前登录：
 
 1. 在模型或插件账户设置中点击 **授权**（或 **添加账户**），在打开的浏览器标签页中完成批准。

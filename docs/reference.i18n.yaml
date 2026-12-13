@@ -1,4 +1,4 @@
 # Bilingual-pair consistency record for the operational reference. Re-record with:
 #   git hash-object docs/reference.md docs/reference.zh.md
-docs/reference.md: e7777316094072ffa5d00488cc560661387bf3ab
-docs/reference.zh.md: 0655c19a427af650de2004b0e62899952a4e7585
+docs/reference.md: 5cee512bc47a677cf731ca849ace540272268f23
+docs/reference.zh.md: 0cd6e1f56d6525aa4fec1d0ebc1c3e44c29ee9aa

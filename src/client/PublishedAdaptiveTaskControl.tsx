@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 import { ADAPTIVE_TASK_PATH, decodeTaskState } from '../adaptive-task-contract.ts'
 import type { AdaptiveTaskState } from '../adaptive-task-contract.ts'
+import { requestBody } from './request-json.ts'
 
 type Props = { sessionId: string; language?: string }
 const words = {
@@ -54,14 +55,16 @@ function TaskRecoveryControl({ sessionId, language = 'en' }: Props) {
       let decoded: AdaptiveTaskState | undefined
       // Initial route/readiness gaps get bounded GET retries; mutations are never replayed.
       for (let attempt = 0; attempt < (action === undefined ? 3 : 1); attempt++) {
-        const response = await fetch(action === undefined
+        const { response, value: body } = await requestBody(action === undefined
           ? `${ADAPTIVE_TASK_PATH}?sessionId=${encodeURIComponent(sessionId)}` : ADAPTIVE_TASK_PATH, {
           method: action === undefined ? 'GET' : 'POST', credentials: 'same-origin', signal: operation.signal,
           headers: { accept: 'application/json', ...(action === undefined ? {} : { 'content-type': 'application/json' }) },
           ...(action === undefined ? {} : { body: JSON.stringify({ sessionId, action, revision, operationId: crypto.randomUUID() }) }),
+        }, async response => {
+          const missingRoute = response.status === 404 || response.status === 405
+          return missingRoute ? undefined : await response.json() as unknown
         })
         const missingRoute = response.status === 404 || response.status === 405
-        const body: unknown = missingRoute ? undefined : await response.json()
         const missingRoot = response.status === 409 && typeof body === 'object' && body !== null
           && 'error' in body && body.error === 'TASK_LIVE_ROOT_REQUIRED'
         if (action === undefined && (missingRoot || (missingRoute && !confirmedTask.current)) && attempt < 2) {

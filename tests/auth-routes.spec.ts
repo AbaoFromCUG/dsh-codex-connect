@@ -93,6 +93,7 @@ function request(options: {
   fetchSite?: string
   contentType?: string
   body?: string
+  forwardedProto?: string
 }): IncomingMessage {
   return {
     method: options.method ?? 'GET',
@@ -102,6 +103,7 @@ function request(options: {
       ...options.origin === undefined ? {} : { origin: options.origin },
       ...options.fetchSite === undefined ? {} : { 'sec-fetch-site': options.fetchSite },
       ...options.contentType === undefined ? {} : { 'content-type': options.contentType },
+      ...options.forwardedProto === undefined ? {} : { 'x-forwarded-proto': options.forwardedProto },
     },
     ...options.body === undefined ? {} : { body: options.body },
   } as unknown as IncomingMessage
@@ -337,6 +339,31 @@ describe('OpenAI Codex Web OAuth boundary', () => {
       origin: 'http://192.168.1.20:3081',
       fetchSite: 'cross-site',
     }), origins)).resolves.toEqual({ trusted: false, error: 'forbidden' })
+  })
+
+  it('honors a same-host proxy scheme assertion and ignores it from remote peers', async () => {
+    root = await mkdtemp(join(tmpdir(), 'dsh-auth-routes-'))
+    const origins = new OpenAICodexTrustedOriginsStore(join(root, '.openai-codex-trusted-origins.json'))
+    await origins.trust('https://codex.example.test')
+
+    const proxied = request({
+      remoteAddress: '127.0.0.1',
+      host: 'codex.example.test',
+      origin: 'https://codex.example.test',
+      fetchSite: 'same-origin',
+      forwardedProto: 'https, http',
+    })
+    await expect(trustedRequestDecision(proxied, origins)).resolves.toEqual({ trusted: true })
+
+    // A remote peer cannot claim https to reach an https allowlist entry.
+    const spoofed = request({
+      remoteAddress: '192.168.1.8',
+      host: 'codex.example.test',
+      origin: 'https://codex.example.test',
+      fetchSite: 'same-origin',
+      forwardedProto: 'https',
+    })
+    await expect(trustedRequestDecision(spoofed, origins)).resolves.toEqual({ trusted: false, error: 'forbidden' })
   })
 
   it.each([
